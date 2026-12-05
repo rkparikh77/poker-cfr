@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leduc Bluff — play a poker bot that taught itself</title>
+<meta name="description" content="Play heads-up Leduc hold'em against a bot trained by counterfactual regret minimization. Nobody told it to bluff.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f2ebdd; --paper-2: #e9dfcc; --ink: #1b1814; --ink-2: #5d564b; --rule: #cbbfa8;
+    --red: #b3261e; --red-soft: #f1d6cf; --win: #2e6b3f;
+    --serif: "Instrument Serif", Georgia, serif; --body: "Newsreader", Georgia, serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #17150f; --paper-2: #211e16; --ink: #efe7d6; --ink-2: #a89f8d; --rule: #3a352a; --red: #ff6a5c; --red-soft: #3a1a16; --win: #7fcf93; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); font: 17px/1.55 var(--body);
+    background: var(--paper);
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 36px 16px 80px; }
+  .kicker { font: 500 12px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--red); }
+  h1 { font: 400 clamp(44px, 9vw, 88px)/.92 var(--serif); margin: 10px 0 14px; letter-spacing: -.01em; text-wrap: balance; }
+  h1 em { color: var(--red); }
+  .lede { max-width: 58ch; color: var(--ink-2); margin: 0 0 28px; font-size: 18px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  .table {
+    border: 1.5px solid var(--ink); background: var(--paper-2); padding: 22px;
+    box-shadow: 6px 6px 0 var(--ink); position: relative;
+  }
+  .seat { display: flex; align-items: center; gap: 18px; }
+  .seat .who { font: 500 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  .seat .who b { display: block; font: 400 28px/1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--ink); margin-top: 4px; }
+  .middle { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; margin: 22px 0; padding: 18px 0; border-block: 1px dashed var(--rule); }
+  .pot { font: 500 13px/1.6 var(--mono); }
+  .pot strong { font: 400 46px/1 var(--serif); display: block; }
+  .log { font: 13px/1.7 var(--mono); color: var(--ink-2); min-height: 3.4em; }
+  .log span { color: var(--ink); }
+
+  .card {
+    width: 84px; height: 118px; border: 1.5px solid var(--ink); border-radius: 9px; background: #fffdf8;
+    display: grid; place-items: center; position: relative; flex: none; color: #1b1814;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .card .r { font: 400 58px/1 var(--serif); }
+  .card .s { position: absolute; top: 7px; left: 9px; font: 15px/1 var(--mono); }
+  .card .s2 { position: absolute; bottom: 7px; right: 9px; font: 15px/1 var(--mono); transform: rotate(180deg); }
+  .card.red { color: #b3261e; }
+  .card.back {
+    background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 9px), #fffdf8;
+    background-color: var(--paper-2);
+  }
+  .card.empty { border-style: dashed; background: transparent; border-color: var(--rule); }
+  .card.deal { animation: deal .38s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes deal { from { transform: translateY(-14px) rotate(-4deg); opacity: 0; } }
+  .stamp {
+    position: absolute; inset: auto -14px -12px auto; font: 600 13px/1 var(--mono); letter-spacing: .16em; color: var(--red);
+    border: 2px solid var(--red); padding: 5px 7px; transform: rotate(-12deg); background: var(--paper);
+    animation: stamp .3s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  @keyframes stamp { from { transform: rotate(-12deg) scale(1.8); opacity: 0; } }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  button {
+    font: 500 14px/1 var(--mono); letter-spacing: .04em; color: var(--ink); background: var(--paper);
+    border: 1.5px solid var(--ink); padding: 13px 16px; min-height: 46px; cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink); transition: transform .08s, box-shadow .08s;
+  }
+  button:hover:not(:disabled) { background: var(--red-soft); }
+  button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+  button:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+  button kbd { font: 11px var(--mono); border: 1px solid var(--rule); padding: 1px 4px; margin-left: 6px; color: var(--ink-2); }
+  button.primary { background: var(--ink); color: var(--paper); }
+  button.primary:hover:not(:disabled) { background: var(--red); border-color: var(--red); }
+  #status { font: 400 26px/1.2 var(--serif); margin: 18px 0 0; min-height: 1.2em; }
+  #status.win { color: var(--win); } #status.lose { color: var(--red); }
+
+  aside { border: 1.5px solid var(--ink); background: var(--paper); padding: 18px; }
+  aside h2 { font: 400 26px/1 var(--serif); margin: 0 0 4px; }
+  aside .sub { font: 12px/1.5 var(--mono); color: var(--ink-2); margin: 0 0 14px; }
+  .ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-bottom: 18px; }
+  .ledger div { background: var(--paper); padding: 10px; }
+  .ledger b { display: block; font: 400 30px/1 var(--serif); font-variant-numeric: tabular-nums; }
+  .ledger span { font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+  .decision { padding: 10px 0; border-top: 1px dashed var(--rule); font: 12px/1.5 var(--mono); }
+  .decision .head { display: flex; justify-content: space-between; color: var(--ink-2); }
+  .decision .head b { color: var(--ink); font-weight: 600; }
+  .bars { display: grid; grid-template-columns: 52px 1fr 40px; gap: 4px 8px; align-items: center; margin-top: 6px; }
+  .bar { height: 9px; background: var(--paper-2); border: 1px solid var(--rule); }
+  .bar i { display: block; height: 100%; background: var(--ink); }
+  .bar i.chosen { background: var(--red); }
+  .empty-note { font: 13px/1.6 var(--body); color: var(--ink-2); font-style: italic; }
+
+  section.notes { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  @media (max-width: 760px) { section.notes { grid-template-columns: 1fr; } }
+  section.notes h3 { font: 400 24px/1.1 var(--serif); margin: 0 0 6px; }
+  section.notes p { margin: 0; color: var(--ink-2); font-size: 16px; }
+  .rules { margin-top: 40px; font: 13px/1.7 var(--mono); color: var(--ink-2); border-top: 1.5px solid var(--ink); padding-top: 14px; }
+  a { color: var(--red); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Counterfactual regret minimization · Leduc hold'em</div>
+  <h1>Play a bot that taught itself to <em>bluff</em>.</h1>
+  <p class="lede">This bot learned poker by playing itself and keeping track of the moves it regretted not making. Nobody gave it rules about bluffing. Its strategy is within 0.00002 chips per hand of a perfect, unexploitable one.</p>
+
+  <div class="layout">
+    <div class="table">
+      <div class="seat">
+        <div id="botCard" class="card empty"></div>
+        <div class="who">The bot <b id="botLine">—</b></div>
+      </div>
+      <div class="middle">
+        <div id="board" class="card empty" aria-label="Board card"></div>
+        <div>
+          <div class="pot">Pot<strong id="pot">2</strong></div>
+          <div class="log" id="log" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="seat">
+        <div id="youCard" class="card empty"></div>
+        <div class="who">You <b id="youLine">—</b></div>
+      </div>
+      <div class="actions">
+        <button id="b0" data-a="0" disabled>Fold<kbd>F</kbd></button>
+        <button id="b1" data-a="1" disabled>Check<kbd>C</kbd></button>
+        <button id="b2" data-a="2" disabled>Bet 2<kbd>R</kbd></button>
+        <button id="deal" class="primary">Deal<kbd>Space</kbd></button>
+      </div>
+      <p id="status" role="status">Press deal to start.</p>
+    </div>
+
+    <aside>
+      <h2>Session</h2>
+      <p class="sub">Seats alternate every hand, so luck evens out.</p>
+      <div class="ledger">
+        <div><b id="net">0</b><span>your chips</span></div>
+        <div><b id="hands">0</b><span>hands</span></div>
+        <div><b id="bluffs">0</b><span>bot bluffs seen</span></div>
+        <div><b id="per">0.00</b><span>you per hand</span></div>
+      </div>
+      <h2>Its reasoning</h2>
+      <p class="sub">Revealed after each hand: how likely it was to make each move.</p>
+      <div id="reasons"><p class="empty-note">Play a hand to see what the bot was thinking.</p></div>
+    </aside>
+  </div>
+
+  <section class="notes">
+    <div><h3>How it learned</h3><p>Counterfactual regret minimization replays every possible hand, measures how much better each move would have done, and plays regretted moves more often. Averaged over 4,000 rounds of self-play, the strategy converges to a Nash equilibrium.</p></div>
+    <div><h3>Why it bluffs</h3><p>If it only bet strong hands, you could fold every time it bet. So it sometimes bets a jack it knows is weak, at exactly the rate that makes your best response indifferent. Bluffing falls out of the math.</p></div>
+    <div><h3>Can you beat it?</h3><p>Over many hands, no: an equilibrium strategy cannot lose in expectation when seats alternate. In a short session you can easily be ahead or behind. The bot gains most from mistakes, like calling too often.</p></div>
+  </section>
+
+  <p class="rules">Rules: a six-card deck (J, Q, K in ♠ and ♥). Both players ante 1 and get one private card. Round 1 bets are 2, round 2 bets are 4, at most two raises per round. Then one public card is turned. A pair with the board wins, otherwise the higher card; equal ranks split the pot.
+  <br><a href="https://github.com/rkparikh77/poker-cfr">Code, training curves and the neural (Deep CFR) version on GitHub</a> · <a href="/">Rahil Parikh</a></p>
+</main>
+
+<script type="module">
+import * as L from "./leduc.js";
+const strategy = await (await fetch("strategy.json")).json();
+const $ = id => document.getElementById(id);
+const SUIT = ["♠", "♥"];
+let s = null, you = 0, handNo = 0, net = 0, bluffs = 0, busy = false, decisions = [];
+
+function cardHTML(el, c, faceUp, animate = true) {
+  el.className = "card" + (c === null ? " empty" : faceUp ? (c % 2 ? " red" : "") : " back") + (animate && c !== null ? " deal" : "");
+  el.innerHTML = c !== null && faceUp ? `<span class="s">${SUIT[c % 2]}</span><span class="r">${L.RANKS[c >> 1]}</span><span class="s2">${SUIT[c % 2]}</span>` : "";
+  el.setAttribute("aria-label", c === null ? "no card" : faceUp ? `${L.RANKS[c >> 1]} of ${c % 2 ? "hearts" : "spades"}` : "face-down card");
+}
+const verb = (a, h, you = false) => (a === 0 ? "fold" : a === 1 ? (h ? "call" : "check") : (h ? "raise" : "bet")) + (you ? "" : "s");
+
+function render() {
+  const pot = s.contrib[0] + s.contrib[1];
+  $("pot").textContent = pot;
+  $("youLine").textContent = `put in ${s.contrib[you]}`;
+  $("botLine").textContent = `put in ${s.contrib[1 - you]}`;
+  const mine = !L.isTerminal(s) && L.toAct(s) === you && !busy;
+  const legal = mine ? L.legal(s) : [];
+  const facing = s.contrib[0] !== s.contrib[1], size = s.board === null ? 2 : 4;
+  $("b1").firstChild.textContent = facing ? `Call ${Math.abs(s.contrib[0] - s.contrib[1])}` : "Check";
+  $("b2").firstChild.textContent = facing ? `Raise ${size}` : `Bet ${size}`;
+  for (const a of [0, 1, 2]) $("b" + a).disabled = !legal.includes(a);
+  $("deal").disabled = !L.isTerminal(s);
+}
+
+function logLine(text) { $("log").innerHTML += `<div>${text}</div>`; }
+
+function apply(a, who) {
+  const facing = s.contrib[0] !== s.contrib[1];
+  logLine(`<span>${who}</span> ${verb(a, facing, who === "You")}`);
+  s = L.act(s, a);
+  if (L.needsBoard(s)) {
+    s = L.dealBoard(s);
+    cardHTML($("board"), s.board, true);
+    logLine(`board: <span>${L.RANKS[s.board >> 1]}${SUIT[s.board % 2]}</span>`);
+  }
+}
+
+async function botTurn() {
+  while (!L.isTerminal(s) && L.toAct(s) !== you) {
+    busy = true; render();
+    await new Promise(r => setTimeout(r, 650));
+    const key = L.infoset(s, 1 - you), p = strategy[key];
+    let u = Math.random(), a = 2;
+    for (const i of [0, 1, 2]) { if (u < p[i]) { a = i; break; } u -= p[i]; }
+    const bluff = a === 2 && (s.cards[1 - you] >> 1) === 0 && !(s.board !== null && (s.board >> 1) === 0);
+    decisions.push({ key, p, a, facing: s.contrib[0] !== s.contrib[1], round: s.board === null ? 1 : 2, bluff });
+    apply(a, "Bot");
+  }
+  busy = false;
+  if (L.isTerminal(s)) finish(); else render();
+}
+
+function finish() {
+  const r = L.returns(s)[you];
+  net += r; handNo++;
+  const bluffed = decisions.some(d => d.bluff);
+  if (bluffed) bluffs++;
+  cardHTML($("botCard"), s.cards[1 - you], true);
+  if (bluffed) $("botCard").insertAdjacentHTML("beforeend", `<span class="stamp">BLUFF</span>`);
+  const how = s.folded !== null ? (s.folded === you ? "You folded." : "The bot folded.") : "Showdown.";
+  $("status").className = r > 0 ? "win" : r < 0 ? "lose" : "";
+  $("status").textContent = `${how} ${r > 0 ? `You win ${r}.` : r < 0 ? `You lose ${-r}.` : "Split pot."}`;
+  $("net").textContent = (net > 0 ? "+" : "") + net;
+  $("hands").textContent = handNo;
+  $("bluffs").textContent = bluffs;
+  $("per").textContent = (net / handNo).toFixed(2);
+  $("reasons").innerHTML = decisions.length ? decisions.map(d => `
+    <div class="decision"><div class="head"><span>round ${d.round} · holding ${d.key[0]}${d.key[1] !== "-" ? " · board " + d.key[1] : ""}</span><b>${verb(d.a, d.facing)}${d.bluff ? " · bluff" : ""}</b></div>
+      <div class="bars">${[0, 1, 2].filter(i => d.p[i] > 0 || i === d.a).map(i => `<span>${["fold", d.facing ? "call" : "check", d.facing ? "raise" : "bet"][i]}</span><div class="bar"><i class="${i === d.a ? "chosen" : ""}" style="width:${(100 * d.p[i]).toFixed(1)}%"></i></div><span>${Math.round(100 * d.p[i])}%</span>`).join("")}</div></div>`).join("")
+    : `<p class="empty-note">The bot never had to act this hand.</p>`;
+  render();
+}
+
+async function deal() {
+  const deck = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+  you = handNo % 2;
+  const cards = [0, 0, deck[2]];
+  cards[you] = deck[0]; cards[1 - you] = deck[1];
+  s = L.newHand(cards); decisions = [];
+  $("log").innerHTML = `<div>you act ${you === 0 ? "first" : "second"} this hand</div>`;
+  $("status").className = ""; $("status").textContent = you === 0 ? "Your move." : "The bot acts first.";
+  cardHTML($("youCard"), cards[you], true);
+  cardHTML($("botCard"), cards[1 - you], false);
+  cardHTML($("board"), null, false);
+  render();
+  await botTurn();
+  if (!L.isTerminal(s)) $("status").textContent = "Your move.";
+}
+
+async function human(a) {
+  if (busy || !s || L.isTerminal(s) || L.toAct(s) !== you || !L.legal(s).includes(a)) return;
+  apply(a, "You");
+  await botTurn();
+  if (!L.isTerminal(s)) $("status").textContent = "Your move.";
+}
+
+for (const a of [0, 1, 2]) $("b" + a).addEventListener("click", () => human(a));
+$("deal").addEventListener("click", deal);
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === "f") human(0); else if (k === "c") human(1); else if (k === "r") human(2);
+  else if (k === " " && !$("deal").disabled) { e.preventDefault(); deal(); }
+});
+</script>
+</body>
+</html>

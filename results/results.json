@@ -1,0 +1,88 @@
+{
+  "kuhn": {
+    "iterations": 20000,
+    "exploitability": 6.68026547609446e-06,
+    "value_player1": -0.055555556144124496,
+    "theory_value_player1": -0.05555555555555555,
+    "p1_bets_jack": 0.22469350660902923,
+    "p1_bets_queen": 5.621515023850791e-08,
+    "p1_bets_king": 0.6741707946671365,
+    "king_to_jack_bet_ratio": 3.000401768797911,
+    "p1_calls_with_queen_after_check_bet": 0.5580845297788865,
+    "theory_queen_call": 0.5580268399423626,
+    "p2_bluffs_jack_after_check": 0.33333599662418917
+  },
+  "leduc_final": {
+    "cfr": [
+      4000,
+      3.6512458078796044,
+      0.016398405576499353
+    ],
+    "cfr+": [
+      4000,
+      3.765820661908947,
+      2.421669125625414e-05
+    ],
+    "lcfr": [
+      4000,
+      3.709250350832008,
+      0.001935757428881038
+    ],
+    "dcfr": [
+      4000,
+      3.7462985448073596,
+      1.3544426795075726e-05
+    ],
+    "mccfr": [
+      160000,
+      36.098504784866236,
+      0.038160219690565045
+    ]
+  },
+  "openspiel_check": {
+    "cfr": {
+      "mine": 0.016398405576499353,
+      "openspiel": 0.016398405576499353
+    },
+    "cfr+": {
+      "mine": 2.421669125625414e-05,
+      "openspiel": 2.421669125625414e-05
+    },
+    "lcfr": {
+      "mine": 0.001935757428881038,
+      "openspiel": 0.001935757428881038
+    },
+    "dcfr": {
+      "mine": 1.3544426795075726e-05,
+      "openspiel": 1.3544426795075726e-05
+    }
+  },
+  "leduc_leaves_checked": 5520,
+  "exploit_study": [
+    {
+      "opponent": "calling station (always calls)",
+      "nash_ev": 0.642844223853017,
+      "best_response_ev": 1.4666666666666668,
+      "best_response_exploitability": 4.016666666666667
+    },
+    {
+      "opponent": "maniac (raises whenever allowed)",
+      "nash_ev": 0.3447845752575413,
+      "best_response_ev": 2.3666666666666663,
+      "best_response_exploitability": 1.3333333333333335
+    },
+    {
+      "opponent": "rock (bets only K or a pair, folds J to a bet)",
+      "nash_ev": 0.13457731933295644,
+      "best_response_ev": 1.0499999999999998,
+      "best_response_exploitability": 3.216666666666667
+    },
+    {
+      "opponent": "random",
+      "nash_ev": 0.712426679313406,
+      "best_response_ev": 2.373611111111111,
+      "best_response_exploitability": 3.416666666666667
+    }
+  ],
+  "nash_exploitability": 1.3544426795075726e-05
+}

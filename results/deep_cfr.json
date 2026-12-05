@@ -1,0 +1,38 @@
+[
+  {
+    "iteration": 10,
+    "seconds": 11.9,
+    "exploitability": 0.6720607419976552,
+    "samples": 53882
+  },
+  {
+    "iteration": 25,
+    "seconds": 27.3,
+    "exploitability": 0.39093771046633685,
+    "samples": 143247
+  },
+  {
+    "iteration": 50,
+    "seconds": 53.6,
+    "exploitability": 0.2631837256646242,
+    "samples": 281754
+  },
+  {
+    "iteration": 100,
+    "seconds": 103.5,
+    "exploitability": 0.3033961863436725,
+    "samples": 400000
+  },
+  {
+    "iteration": 200,
+    "seconds": 204.2,
+    "exploitability": 0.29541271322465534,
+    "samples": 400000
+  },
+  {
+    "iteration": 300,
+    "seconds": 304.7,
+    "exploitability": 0.25498167352068063,
+    "samples": 400000
+  }
+]
