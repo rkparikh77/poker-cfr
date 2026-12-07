@@ -1,10 +1,20 @@
-# poker-cfr
+# poker-cfr: Game-Theoretic Poker AI: CFR, Discounted CFR and Deep CFR from Scratch
+
+**Self-play algorithms for imperfect-information games that converge to a Nash equilibrium and learn to bluff on their own: six counterfactual regret minimization (CFR) variants, including neural Deep CFR, verified against DeepMind's OpenSpiel.**
 
 A poker bot that teaches itself to bluff. Counterfactual regret minimization (CFR), its modern variants and the neural-network version (Deep CFR), all written from scratch and checked against DeepMind's OpenSpiel.
 
 **[Play it in your browser](https://rkparikh77.github.io/poker-cfr/)**: heads-up Leduc hold'em against the trained bot. After every hand it shows its probability for each move, and stamps the hands where it bluffed.
 
 ![Exploitability of five CFR variants and Deep CFR on Leduc poker](results/convergence.png)
+
+## Highlights
+
+- **Near-exact Nash equilibrium:** Discounted CFR reaches 1.4e-5 chips/hand exploitability on Leduc hold'em in 3.7 s on a laptop CPU, 1,200x closer to equilibrium than vanilla CFR at the same cost.
+- **Independently verified:** game trees checked node by node against OpenSpiel and every exploitability scored by OpenSpiel's own best-response code.
+- **Algorithms:** CFR, CFR+, Linear CFR, Discounted CFR (DCFR), Monte Carlo CFR (external sampling) and Deep CFR with neural regret and strategy networks.
+- **Emergent bluffing:** on Kuhn poker the learned strategy matches the analytical equilibrium (game value -1/18, bluff ratios to 4 decimals).
+- **Systems:** game tree compiled to arrays, under 1 ms per CFR iteration in vectorized NumPy; playable bot in the browser.
 
 ## Results
 
